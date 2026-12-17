@@ -1578,7 +1578,14 @@ runs:
         # Forked action
         else
           echo "Using a forked version"
-          METRICS_IMAGE=metrics:forked-$METRICS_VERSION
+          # Pull the prebuilt image instead of rebuilding it on every run.
+          METRICS_IMAGE=ghcr.io/aeurias/metrics:latest
+          TOKEN=$(echo "$INPUTS" | jq -r '.token')
+          echo "$TOKEN" | docker login ghcr.io --username Aeurias --password-stdin || echo "Could not log in to ghcr.io"
+          if ! docker image pull $METRICS_IMAGE; then
+            echo "Failed to fetch docker image from GitHub registry, will rebuild it locally"
+            METRICS_IMAGE=metrics:forked-$METRICS_VERSION
+          fi
         fi
         echo "Image name: $METRICS_IMAGE"
 
