@@ -87,13 +87,14 @@ export class Analyzer {
   /**Clone a repository */
   async clone(repository) {
     const {repo, branch, path} = this.parse(repository)
-    let token
 
-    if (process.env.GITHUB_ACTIONS) {
-      token = core.getInput("token")
-    }
+    // Inside the action container the token input is only exposed as
+    // INPUT_TOKEN, so fall back to it when core.getInput comes back empty.
+    const token = (process.env.GITHUB_ACTIONS ? core.getInput("token") : "") || process.env.INPUT_TOKEN || ""
 
-    let url = /^https?:\/\//.test(repo) ? repo : `https://${token}@github.com/${repo}`
+    // Pass the token as the password, otherwise private repositories cannot
+    // be cloned.
+    const url = /^https?:\/\//.test(repo) ? repo : token ? `https://x-access-token:${token}@github.com/${repo}` : `https://github.com/${repo}`
     try {
       this.debug(`cloning https://github.com/${repo} to ${path}`)
       await fs.rm(path, {recursive: true, force: true})
